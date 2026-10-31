@@ -24,7 +24,7 @@ import WebSocket from 'ws';
 import type { TikTokLiveEventMap } from './types';
 
 const WS_BASE = 'wss://api.tik.tools';
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 
 // Terminal server close codes: creator not live / stream ended. Not transient
 // drops - reconnecting on a tight exponential backoff just burns the sandbox

@@ -28,7 +28,7 @@ import WebSocket from 'ws';
 import type { TikTokCaptionsEventMap } from './types';
 
 const CAPTIONS_BASE = 'wss://api.tik.tools/captions';
-const VERSION = '1.5.1';
+const VERSION = '1.5.2';
 
 /** Options for {@link TikTokCaptions} constructor. */
 export interface TikTokCaptionsOptions {
