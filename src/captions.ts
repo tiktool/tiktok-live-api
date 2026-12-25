@@ -26,9 +26,9 @@
 
 import WebSocket from 'ws';
 import type { TikTokCaptionsEventMap } from './types';
+import { resolveBaseUrl, toWsUrl } from './base';
 
-const CAPTIONS_BASE = 'wss://api.tik.tools/captions';
-const VERSION = '1.5.2';
+const VERSION = '1.6.0';
 
 /** Options for {@link TikTokCaptions} constructor. */
 export interface TikTokCaptionsOptions {
@@ -40,6 +40,8 @@ export interface TikTokCaptionsOptions {
   diarization?: boolean;
   /** Auto-disconnect after N minutes (default: 60, max: 300). */
   maxDurationMinutes?: number;
+  /** Server base URL (default: https://api.tik.tools, or TIKTOOL_BASE_URL). */
+  baseUrl?: string;
 }
 
 type EventHandler<T> = (data: T) => void | Promise<void>;
@@ -69,6 +71,8 @@ export class TikTokCaptions {
   readonly diarization: boolean;
   /** Max session duration in minutes. */
   readonly maxDurationMinutes?: number;
+  /** Resolved server base URL (https form). */
+  readonly baseUrl: string;
 
   private _handlers = new Map<string, Set<EventHandler<any>>>();
   private _ws: WebSocket | null = null;
@@ -90,6 +94,7 @@ export class TikTokCaptions {
     this.translate = options.translate;
     this.diarization = options.diarization ?? true;
     this.maxDurationMinutes = options.maxDurationMinutes;
+    this.baseUrl = resolveBaseUrl(options.baseUrl);
   }
 
   /** Whether currently connected and receiving captions. */
@@ -160,7 +165,7 @@ export class TikTokCaptions {
     if (this.maxDurationMinutes)
       params += `&max_duration_minutes=${this.maxDurationMinutes}`;
 
-    const uri = `${CAPTIONS_BASE}?${params}`;
+    const uri = `${toWsUrl(this.baseUrl)}/captions?${params}`;
 
     return new Promise<void>((resolve, reject) => {
       this._ws = new WebSocket(uri, {

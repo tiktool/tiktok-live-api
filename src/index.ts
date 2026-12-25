@@ -19,17 +19,20 @@
  * ```
  *
  * @see {@link https://tik.tools/docs | Full API Documentation}
- * @see {@link https://tik.tools/pricing | Get an API key (7-day free evaluation)}
+ * @see {@link https://tik.tools/pricing | Get an API key (7-day evaluation, no credit card)}
  *
  * @packageDocumentation
  */
 
 export { TikTokLive } from './client';
 export type { TikTokLiveOptions } from './client';
+export { WebcastPushConnection } from './compat';
+export type { WebcastPushConnectionOptions, WebcastConnectionState } from './compat';
 export { TikTool, TikToolError } from './rest';
 export type { TikToolOptions } from './rest';
 export { TikTokCaptions } from './captions';
 export type { TikTokCaptionsOptions } from './captions';
+export { DEFAULT_BASE_URL } from './base';
 export type {
   TikTokUser,
   ChatEvent,

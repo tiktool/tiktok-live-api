@@ -12,7 +12,7 @@
 
 # TikTok LIVE API for Node.js
 
-**`tiktok-live-api` is the most complete, production-managed TikTok LIVE API for Node.js and TypeScript.** Connect to any TikTok LIVE stream over a single WebSocket and receive real-time chat messages, gifts, likes, follows, viewer counts, shares and battle events, with an Unreal Engine plugin and SDKs in multiple languages. Managed signing works out of the box: no third-party sign server, no keys to configure. Powered by the [TikTool](https://tik.tools) managed API.
+**`tiktok-live-api` is the Node.js and TypeScript client for the TikTool TikTok LIVE API.** TikTok's own developer product list names no API for LIVE chat, gifts or viewers; TikTool is an independent API that provides them. Connect to any TikTok LIVE stream over a single WebSocket and receive real-time chat messages, gifts, likes, follows, viewer counts, shares and battle events, with an Unreal Engine plugin and SDKs in multiple languages. Managed signing works out of the box: no third-party sign server, no keys to configure. Powered by the [TikTools TikTok LIVE API](https://tik.tools/).
 
 Docs and dashboard: [tik.tools](https://tik.tools) &nbsp;|&nbsp; Python SDK: [tik.tools/guides/python-tiktok-live](https://tik.tools/guides/python-tiktok-live) &nbsp;|&nbsp; WebSocket API: [tik.tools/websocket](https://tik.tools/websocket)
 
@@ -24,7 +24,7 @@ Docs and dashboard: [tik.tools](https://tik.tools) &nbsp;|&nbsp; Python SDK: [ti
   <img src="https://raw.githubusercontent.com/tiktool/tiktok-live-api/main/tiktok-live-api.gif" alt="TikTok Live API Demo - real-time chat, gifts, and viewer events" width="700">
 </p>
 
-> This package is **not affiliated with or endorsed by TikTok**. It connects to the [TikTool Live](https://tik.tools) managed API service - no maintenance required. Also available for [Python](https://pypi.org/project/tiktok-live-api/) and [any language via WebSocket](https://tik.tools/docs).
+> This package is **not affiliated with or endorsed by TikTok**. It connects to the [TikTools](https://tik.tools/) managed TikTok LIVE API service - no maintenance required. Also available for [Python](https://pypi.org/project/tiktok-live-api/) and [any language via WebSocket](https://tik.tools/docs).
 
 ## Why tik.tools
 
@@ -194,6 +194,22 @@ client.on('chat', (e) => console.log(e.comment));
 client.connect();
 ```
 
+## Server Address (paid plans)
+
+Paid plans (Basic and up) can connect through the direct endpoint `https://direct.tik.tools` with the same API key. Set `baseUrl` once; the WebSocket address (`wss://direct.tik.tools`) is derived from it, and the REST client takes the same option.
+
+```typescript
+import { TikTokLive, TikTool } from 'tiktok-live-api';
+
+const client = new TikTokLive('streamer_username', {
+  apiKey: 'YOUR_KEY',
+  baseUrl: 'https://direct.tik.tools',
+});
+const api = new TikTool({ apiKey: 'YOUR_KEY', baseUrl: 'https://direct.tik.tools' });
+```
+
+Or set it for every client with the `TIKTOOL_BASE_URL` environment variable (`export TIKTOOL_BASE_URL=https://direct.tik.tools`). Without either, the SDK uses `https://api.tik.tools` as before. Sandbox keys are refused on the direct endpoint.
+
 ## REST API - leaderboards, recruiting, profiles, gifts
 
 The WebSocket client streams live events. For everything else - leaderboards,
@@ -259,7 +275,7 @@ Every event is dispatched by name. `client.on('chat', e => ...)` is fully typed 
 | `gift` | Virtual gift. `giftId`, `giftName`, `diamondCount`, `repeatCount`, `repeatEnd`, `giftType`. **v3** adds `transactionId` (dedup key), `senderUserId`, `relationship` (`joinDayNumber`, `fromUser`, `toUser`). Colour-selectable gifts (Fireworks, Paper Crane, Sunglasses) add `colorId`, `colorName` (e.g. `"Starry Blue"`) and `effectId`; `primaryEffectId` is the default animation. |
 | `like` | Like batch. `likeCount`, `totalLikes`. |
 | `member` | Viewer joined. **v3** adds `actionCode`, `entrySource` (`"homepage_hot-live_cell"`, `"follow-tab"`, ...), `entryAction` (`"draw"`/`"click"`), `entryType` (`"rec"` = algorithmic). |
-| `social` | Follow / share. |
+| `social` | Follow, share or repost, named in `action`. A follow or share also fires as `follow` or `share`. |
 | `roomUserSeq` | Periodic viewer count tick. |
 | `subscribe` | A viewer subscribed. |
 
@@ -327,8 +343,17 @@ Every event is dispatched by name. `client.on('chat', e => ...)` is fully typed 
 | `giftGallery` | Host-side gift wall snapshot. |
 | `giftUnlock` | Host unlocked a gated gift. |
 | `viewerPicksUpdate` | TikTok-promoted viewer-pick gift highlights. |
-| `oecLiveShopping`, `oecLiveManager`, `oecLiveBillboard` | OEC live-shopping events. |
+| `shopProduct` | Host pinned a product card. Fires only on a pin; often carries `productId` only, with title, price and image empty. |
+| `shopProductRemove` | Pinned product card taken down or changed state (`statusCode`). |
+| `shopProductList` | Room product list changed (`productId`, `statusCode`). |
+| `shopInventory` | Remaining stock per product (`items[]` with `productId`, `stock`, `soldDelta`) plus `changeReason`. |
+| `shopProductImage` | Product image refresh (`productId`, `imageUrl`). |
+| `shopBillboard` | Buyer-guarantee billboard (delivery, refund and payment promises). |
+| `shopRaw` | Unrecognized live-shop frames, passed through with their raw fields. Content can change without notice. |
+| `oecLiveManager` | Live-shop manager event. |
 | `ecShortItemRefresh` | Lucky-bag drop refreshed. |
+
+`oecLiveShopping` is not emitted; listen for the `shop*` events above instead.
 
 ### Engagement + AI
 
@@ -469,6 +494,7 @@ client.on('gift', (event: GiftEvent) => {
 | `apiKey` | `string` | `process.env.TIKTOOL_API_KEY` | Your TikTool API key |
 | `autoReconnect` | `boolean` | `true` | Auto-reconnect on disconnect |
 | `maxReconnectAttempts` | `number` | `5` | Max reconnection attempts |
+| `baseUrl` | `string` | `process.env.TIKTOOL_BASE_URL`, then `https://api.tik.tools` | Server address; WebSocket URL is derived from it |
 
 **Methods:**
 - `client.on(event, handler)` - Register event handler
@@ -486,6 +512,7 @@ client.on('gift', (event: GiftEvent) => {
 | `translate` | `string` | `undefined` | Target translation language |
 | `diarization` | `boolean` | `true` | Enable speaker identification |
 | `maxDurationMinutes` | `number` | `60` | Auto-disconnect timer |
+| `baseUrl` | `string` | `process.env.TIKTOOL_BASE_URL`, then `https://api.tik.tools` | Server address |
 
 **Methods:**
 - `captions.on(event, handler)` - Register event handler
@@ -493,6 +520,34 @@ client.on('gift', (event: GiftEvent) => {
 - `captions.connect()` - Start receiving captions (returns Promise)
 - `captions.disconnect()` - Stop receiving captions
 - `captions.connected` - Whether currently connected
+
+## Moving from tiktok-live-connector
+
+Change the import and add an API key. The common events keep their names and flat user fields (`data.uniqueId`, `data.nickname`, `data.userId`):
+
+```diff
+- const { WebcastPushConnection } = require('tiktok-live-connector');
++ const { WebcastPushConnection } = require('tiktok-live-api');
+
+- const connection = new WebcastPushConnection('streamer_username');
++ const connection = new WebcastPushConnection('streamer_username', { apiKey: 'YOUR_API_KEY' });
+
+  connection.connect().then((state) => console.log(`Room ${state.roomId}`));
+  connection.on('chat', (data) => console.log(`${data.uniqueId}: ${data.comment}`));
+  connection.on('follow', (data) => console.log(`${data.uniqueId} followed`));
+```
+
+Same names: `chat`, `gift`, `like`, `member`, `social`, `follow`, `share`, `roomUser`, `questionNew`, `emote`, `linkMicBattle`, `linkMicArmies`, `streamEnd`, `connected`, `disconnected`.
+
+What differs:
+
+- `sendMessage()`, `getAvailableGifts()` and `getRoomInfo()` are not provided. `connect()` returns the room info in `state.roomInfo`.
+- The `rawData`, `decodedData` and `websocketConnected` events are not emitted.
+- `streamEnd` carries a `reason` instead of an `actionId`.
+- It does not reconnect by itself unless you pass `autoReconnect: true`. Other connector options are accepted and ignored.
+- The connection runs through the TikTool server and counts toward your plan limits.
+
+New projects should use `TikTokLive`, which is fully typed.
 
 ## Why tiktok-live-api?
 

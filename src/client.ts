@@ -22,9 +22,9 @@
 
 import WebSocket from 'ws';
 import type { TikTokLiveEventMap } from './types';
+import { resolveBaseUrl, toWsUrl } from './base';
 
-const WS_BASE = 'wss://api.tik.tools';
-const VERSION = '1.5.2';
+const VERSION = '1.7.0';
 
 // Terminal server close codes: creator not live / stream ended. Not transient
 // drops - reconnecting on a tight exponential backoff just burns the sandbox
@@ -36,12 +36,18 @@ const TERMINAL_BACKOFF_MS = 60_000;
 
 /** Options for {@link TikTokLive} constructor. */
 export interface TikTokLiveOptions {
-  /** Your TikTool API key. Get one at https://tik.tools/pricing (7-day free evaluation) */
+  /** Your TikTool API key. Get one at https://tik.tools/pricing (7-day evaluation, no credit card) */
   apiKey?: string;
   /** Auto-reconnect on disconnect (default: true). */
   autoReconnect?: boolean;
   /** Max reconnection attempts (default: 5). */
   maxReconnectAttempts?: number;
+  /**
+   * Server base URL (default: https://api.tik.tools, or the TIKTOOL_BASE_URL
+   * environment variable). The WebSocket URL is derived from it. Paid plans
+   * can use https://direct.tik.tools with the same API key.
+   */
+  baseUrl?: string;
 }
 
 type EventHandler<T> = (data: T) => void | Promise<void>;
@@ -66,6 +72,8 @@ export class TikTokLive {
   readonly autoReconnect: boolean;
   /** Maximum reconnection attempts. */
   readonly maxReconnectAttempts: number;
+  /** Resolved server base URL (https form). */
+  readonly baseUrl: string;
 
   private _handlers = new Map<string, Set<EventHandler<any>>>();
   private _ws: WebSocket | null = null;
@@ -93,6 +101,7 @@ export class TikTokLive {
     }
     this.autoReconnect = options.autoReconnect ?? true;
     this.maxReconnectAttempts = options.maxReconnectAttempts ?? 5;
+    this.baseUrl = resolveBaseUrl(options.baseUrl);
   }
 
   /** Whether the client is currently connected. */
@@ -171,7 +180,7 @@ export class TikTokLive {
    */
   async connect(): Promise<void> {
     this._intentionalClose = false;
-    const uri = `${WS_BASE}?uniqueId=${this.uniqueId}&apiKey=${this.apiKey}`;
+    const uri = `${toWsUrl(this.baseUrl)}?uniqueId=${this.uniqueId}&apiKey=${this.apiKey}`;
 
     return new Promise<void>((resolve, reject) => {
       this._ws = new WebSocket(uri, {
@@ -193,6 +202,10 @@ export class TikTokLive {
           const data = event.data || event;
           this._emit('event', event);
           this._emit(eventType, data);
+          // The server sends follows and shares as `social` with an action.
+          if (eventType === 'social' && (data.action === 'follow' || data.action === 'share')) {
+            this._emit(data.action, data);
+          }
         } catch {
           // skip malformed messages
         }

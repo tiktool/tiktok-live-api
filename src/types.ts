@@ -9,6 +9,8 @@
 
 /** User profile attached to most LIVE events. */
 export interface TikTokUser {
+  /** Numeric TikTok user id. Live events carry it as `id`. */
+  id?: string;
   userId: string;
   uniqueId: string;
   nickname: string;
@@ -64,16 +66,19 @@ export interface MemberEvent {
   actionId: number;
 }
 
-/** Payload for `follow` and `share` events. */
+/** Payload for `social` events, and for the `follow` and `share` events taken from them. */
 export interface SocialEvent {
   user: TikTokUser;
-  eventType: string;
+  /** `follow`, `share`, `repost`, ... */
+  action: string;
+  eventType?: string;
 }
 
 /** Payload for `roomUserSeq` (viewer count) events. */
 export interface RoomUserSeqEvent {
   viewerCount: number;
-  topViewers: TikTokUser[];
+  totalViewers?: number;
+  topViewers: Array<{ rank?: number; score: number; user: TikTokUser }>;
 }
 
 /** Payload for `battle` events (PK start / end / countdown). */
@@ -117,6 +122,16 @@ export interface BattleArmiesEvent {
   secsRemaining?: number;
   /** Per-host breakdown with MVP contributors. */
   hosts?: BattleHost[];
+  /**
+   * Gift that caused this score update. Present on every copy of a gift-triggered update,
+   * including the copies delivered to the other rooms of a multi-host battle. Omitted when the
+   * update was not caused by a gift.
+   */
+  giftId?: number;
+  /** Gifts in this update. Only on 1v1 battles, on the copy sent to the room the gift was sent in. */
+  repeatCount?: number;
+  /** Diamonds for this update (repeatCount x unit price). Same presence rule as repeatCount. */
+  totalDiamondCount?: number;
 }
 
 /** Payload for `battleItemCard` events - multipliers (x2/x3), gloves, mist, etc. */
@@ -211,6 +226,7 @@ export interface TikTokLiveEventMap {
   chat: ChatEvent;
   gift: GiftEvent;
   like: LikeEvent;
+  social: SocialEvent;
   follow: SocialEvent;
   share: SocialEvent;
   member: MemberEvent;

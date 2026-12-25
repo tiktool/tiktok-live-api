@@ -1,6 +1,6 @@
 {
   "name": "tiktok-live-api",
-  "version": "1.5.2",
+  "version": "1.7.0",
   "description": "TikTok LIVE API for Node.js: real-time WebSocket chat, gifts, likes, viewers and battles. Fully managed. Node and Python SDKs.",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
@@ -19,6 +19,7 @@
   ],
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts --clean && node strip-comments.mjs dist",
+    "test": "node --test test/base-url.test.mjs test/events.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

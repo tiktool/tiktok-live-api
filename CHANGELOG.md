@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.7.0 - 2026-12-25
+
+### Added
+
+- `WebcastPushConnection`: runs bots written for `tiktok-live-connector` with the common events under their existing names and flat user fields. See "Moving from tiktok-live-connector" in the README for what differs.
+- `social` in the typed event map, with its `action` field.
+
+### Fixed
+
+- `follow` and `share` handlers now fire. The server sends both as `social`, so a handler on either name never ran. `social` still fires as before.
+- `RoomUserSeqEvent.topViewers` is typed as it arrives: `{ rank, score, user }`.
+
+## 1.6.0 - 2026-11-06
+
+### Added
+
+- `baseUrl` option on `TikTokLive` and `TikTokCaptions` (the REST client `TikTool` already had it). One https address covers REST and WebSocket; the wss address is derived from it. Paid plans can set `https://direct.tik.tools`.
+- `TIKTOOL_BASE_URL` environment variable, used when no `baseUrl` is passed. The default stays `https://api.tik.tools`.
+
 ## 1.5.1 - 2026-10-27
 
 ### Removed

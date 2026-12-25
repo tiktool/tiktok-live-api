@@ -16,11 +16,14 @@
  * Uses the global `fetch` (Node 18+ or any browser).
  */
 
-const REST_BASE = 'https://api.tik.tools'
+import { resolveBaseUrl } from './base'
 
 export interface TikToolOptions {
   apiKey: string
-  /** Override the API base URL. Defaults to https://api.tik.tools */
+  /**
+   * Override the API base URL. Defaults to the TIKTOOL_BASE_URL environment
+   * variable, then https://api.tik.tools. Paid plans can use https://direct.tik.tools.
+   */
   baseUrl?: string
 }
 
@@ -54,7 +57,7 @@ export class TikTool {
   constructor(options: TikToolOptions) {
     if (!options?.apiKey) throw new Error('TikTool requires an apiKey')
     this.apiKey = options.apiKey
-    this.baseUrl = (options.baseUrl ?? REST_BASE).replace(/\/$/, '')
+    this.baseUrl = resolveBaseUrl(options.baseUrl)
   }
 
   /** Low-level request. Use the named methods below; this is exposed for endpoints not yet wrapped. */
